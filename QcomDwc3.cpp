@@ -1424,6 +1424,7 @@ void followOrientation(bool hostMode) {
     if (gUsbSsDisabled || __atomic_load_n(&gDpModeActive, __ATOMIC_ACQUIRE)) return;
     if (gSuperSpeed && reverse != native_usb_stats[34]) {
         gSuperSpeed = superSpeedInit(hostMode);
+        IOLog("dwc3: plug turned, rev=%u usb3=%u\n", reverse, gSuperSpeed ? 1u : 0u);
         if (!gSuperSpeed) selectUtmiClock();
     } else if (gSuperSpeed && gRetimerReady) {
         if (gPhyMuxLock) IOLockLock(gPhyMuxLock);
@@ -1657,6 +1658,8 @@ void roleThread(void *, wait_result_t) {
         native_usb_stats[44] = (uint32_t)role | (uint32_t)gRoleWanted << 8 | (uint32_t)gCoreRole << 16;
         native_usb_stats[45] = native_usb_stats[45] + 1;
         native_usb_stats[35] = ((native_usb_stats[35] & 0xffffu) + 1) | (uint32_t)(role == kRoleDevice) << 16;
+        IOLog("dwc3: role %d wanted=%d core=%d rev=%u usb3=%u dp=%u/%u cnr=%x/%ums ucsi=%x\n", role, gRoleWanted, gCoreRole,
+              native_usb_stats[34], gSuperSpeed ? 1u : 0u, gDpModeActive ? 1u : 0u, gDpFourLane ? 1u : 0u, gCnrSts, gCnrMs, gUcsi.status);
     }
 }
 extern "C" void qcom_dwc3_vbus(int online) {
@@ -1709,6 +1712,8 @@ extern "C" int qcom_qmp_set_dp_mode(bool dpActive, bool fourLane, bool reverse) 
         }
     }
     if (gPhyMuxLock) IOLockUnlock(gPhyMuxLock);
+    IOLog("dwc3: phy dp=%u four=%u rev=%u usb3=%u ok=%u\n", dpActive ? 1u : 0u, fourLane ? 1u : 0u, reverse ? 1u : 0u,
+          gSuperSpeed ? 1u : 0u, ok ? 1u : 0u);
     return ok ? 0 : -5;
 }
 extern "C" void qcom_dwc3_host_load(int result) {native_usb_stats[46] = (uint32_t)result << 16;}
